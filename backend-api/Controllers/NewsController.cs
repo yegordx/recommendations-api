@@ -1,79 +1,110 @@
 using System.Security.Claims;
+using BackendApi.DTOs.News;
+using BackendApi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BackendApi.Controllers;
 
 [ApiController]
-[Route("api/[news]")]
+[Route("api/news")]
 public class NewsController : ControllerBase
 {
-    [HttpGet]
-    public IActionResult GetAll()
+    private readonly INewsService _newsService;
+
+    public NewsController(INewsService newsService)
     {
-        // TODO: Получить все новости
-        return Ok(new { message = "Get all news" });
+        _newsService = newsService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var news = await _newsService.GetAllAsync();
+        return Ok(news);
     }
 
     [HttpGet("{id:int}")]
-    public IActionResult GetById(int id)
+    public async Task<IActionResult> GetById(int id)
     {
-        // TODO: Получить новость по id
-        return Ok(new { message = $"Get news by id = {id}" });
+        var news = await _newsService.GetByIdAsync(id);
+
+        if (news is null)
+            return NotFound(new { message = "News not found." });
+
+        return Ok(news);
     }
 
     [Authorize]
     [HttpGet("my")]
-    public IActionResult GetMyNews()
+    public async Task<IActionResult> GetMyNews()
     {
         var userId = GetCurrentUserId();
         if (userId is null)
             return Unauthorized();
 
-        // TODO: Получить только новости текущего пользователя
-        return Ok(new { message = $"Get my news for userId = {userId}" });
+        var news = await _newsService.GetMyNewsAsync(userId.Value);
+        return Ok(news);
     }
 
     [Authorize]
     [HttpPost]
-    public IActionResult Create()
+    public async Task<IActionResult> Create([FromBody] CreateNewsRequest request)
     {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
         var userId = GetCurrentUserId();
         if (userId is null)
             return Unauthorized();
 
-        // TODO: Создать новость от имени текущего пользователя
-        return Ok(new { message = $"Create news for userId = {userId}" });
+        var createdNews = await _newsService.CreateAsync(userId.Value, request);
+
+        return CreatedAtAction(
+            nameof(GetById),
+            new { id = createdNews.Id },
+            createdNews);
     }
 
     [Authorize]
     [HttpPut("{id:int}")]
-    public IActionResult Update(int id)
+    public async Task<IActionResult> Update(int id, [FromBody] UpdateNewsRequest request)
     {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
         var userId = GetCurrentUserId();
         if (userId is null)
             return Unauthorized();
 
-        // TODO:
-        // 1. Найти новость
-        // 2. Проверить, что она принадлежит текущему пользователю
-        // 3. Обновить её
-        return Ok(new { message = $"Update news id = {id} by userId = {userId}" });
+        var result = await _newsService.UpdateAsync(id, userId.Value, request);
+
+        if (result.IsNotFound)
+            return NotFound(new { message = "News not found." });
+
+        if (result.IsForbidden)
+            return Forbid();
+
+        return Ok(result.News);
     }
 
     [Authorize]
     [HttpDelete("{id:int}")]
-    public IActionResult Delete(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         var userId = GetCurrentUserId();
         if (userId is null)
             return Unauthorized();
 
-        // TODO:
-        // 1. Найти новость
-        // 2. Проверить, что она принадлежит текущему пользователю
-        // 3. Удалить её
-        return Ok(new { message = $"Delete news id = {id} by userId = {userId}" });
+        var result = await _newsService.DeleteAsync(id, userId.Value);
+
+        if (result.IsNotFound)
+            return NotFound(new { message = "News not found." });
+
+        if (result.IsForbidden)
+            return Forbid();
+
+        return NoContent();
     }
 
     private int? GetCurrentUserId()

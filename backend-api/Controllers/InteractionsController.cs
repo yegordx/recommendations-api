@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace BackendApi.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/interactions")]
 [Authorize]
 public class InteractionsController : ControllerBase
 {

@@ -8,6 +8,7 @@ public interface INewsService
     Task<NewsResponse?> GetByIdAsync(int id);
     Task<IEnumerable<NewsResponse>> GetMyNewsAsync(int ownerId);
     Task<NewsResponse> CreateAsync(int ownerId, CreateNewsRequest request);
-    Task<NewsResponse?> UpdateAsync(int newsId, int ownerId, UpdateNewsRequest request);
-    Task<bool> DeleteAsync(int newsId, int ownerId);
+
+    Task<UpdateNewsResult> UpdateAsync(int newsId, int ownerId, UpdateNewsRequest request);
+    Task<DeleteNewsResult> DeleteAsync(int newsId, int ownerId);
 }

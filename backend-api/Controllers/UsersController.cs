@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BackendApi.Controllers;
 
 [ApiController]
-[Route("api/[me]")]
+[Route("api/users")]
 public class UsersController : ControllerBase
 {
     [Authorize]

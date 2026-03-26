@@ -20,7 +20,19 @@ public class NewsService : INewsService
         return await _context.News
             .Include(n => n.Owner)
             .OrderByDescending(n => n.CreatedAt)
-            .Select(MapToResponse())
+            .Select(n => new NewsResponse
+            {
+                Id = n.Id,
+                Title = n.Title,
+                Summary = n.Summary,
+                Category = n.Category,
+                Tags = n.Tags,
+                Content = n.Content,
+                OwnerId = n.OwnerId,
+                OwnerName = n.Owner.Name,
+                CreatedAt = n.CreatedAt,
+                UpdatedAt = n.UpdatedAt
+            })
             .ToListAsync();
     }
 
@@ -29,7 +41,19 @@ public class NewsService : INewsService
         return await _context.News
             .Include(n => n.Owner)
             .Where(n => n.Id == id)
-            .Select(MapToResponse())
+            .Select(n => new NewsResponse
+            {
+                Id = n.Id,
+                Title = n.Title,
+                Summary = n.Summary,
+                Category = n.Category,
+                Tags = n.Tags,
+                Content = n.Content,
+                OwnerId = n.OwnerId,
+                OwnerName = n.Owner.Name,
+                CreatedAt = n.CreatedAt,
+                UpdatedAt = n.UpdatedAt
+            })
             .FirstOrDefaultAsync();
     }
 
@@ -39,7 +63,19 @@ public class NewsService : INewsService
             .Include(n => n.Owner)
             .Where(n => n.OwnerId == ownerId)
             .OrderByDescending(n => n.CreatedAt)
-            .Select(MapToResponse())
+            .Select(n => new NewsResponse
+            {
+                Id = n.Id,
+                Title = n.Title,
+                Summary = n.Summary,
+                Category = n.Category,
+                Tags = n.Tags,
+                Content = n.Content,
+                OwnerId = n.OwnerId,
+                OwnerName = n.Owner.Name,
+                CreatedAt = n.CreatedAt,
+                UpdatedAt = n.UpdatedAt
+            })
             .ToListAsync();
     }
 
@@ -64,20 +100,42 @@ public class NewsService : INewsService
             .Include(n => n.Owner)
             .FirstAsync(n => n.Id == news.Id);
 
-        return MapToResponseObject(createdNews);
+        return new NewsResponse
+        {
+            Id = createdNews.Id,
+            Title = createdNews.Title,
+            Summary = createdNews.Summary,
+            Category = createdNews.Category,
+            Tags = createdNews.Tags,
+            Content = createdNews.Content,
+            OwnerId = createdNews.OwnerId,
+            OwnerName = createdNews.Owner.Name,
+            CreatedAt = createdNews.CreatedAt,
+            UpdatedAt = createdNews.UpdatedAt
+        };
     }
 
-    public async Task<NewsResponse?> UpdateAsync(int newsId, int ownerId, UpdateNewsRequest request)
+    public async Task<UpdateNewsResult> UpdateAsync(int newsId, int ownerId, UpdateNewsRequest request)
     {
         var news = await _context.News
             .Include(n => n.Owner)
             .FirstOrDefaultAsync(n => n.Id == newsId);
 
         if (news is null)
-            return null;
+        {
+            return new UpdateNewsResult
+            {
+                IsNotFound = true
+            };
+        }
 
         if (news.OwnerId != ownerId)
-            return null;
+        {
+            return new UpdateNewsResult
+            {
+                IsForbidden = true
+            };
+        }
 
         news.Title = request.Title;
         news.Summary = request.Summary;
@@ -88,57 +146,52 @@ public class NewsService : INewsService
 
         await _context.SaveChangesAsync();
 
-        return MapToResponseObject(news);
+        return new UpdateNewsResult
+        {
+            IsSuccess = true,
+            News = new NewsResponse
+            {
+                Id = news.Id,
+                Title = news.Title,
+                Summary = news.Summary,
+                Category = news.Category,
+                Tags = news.Tags,
+                Content = news.Content,
+                OwnerId = news.OwnerId,
+                OwnerName = news.Owner.Name,
+                CreatedAt = news.CreatedAt,
+                UpdatedAt = news.UpdatedAt
+            }
+        };
     }
 
-    public async Task<bool> DeleteAsync(int newsId, int ownerId)
+    public async Task<DeleteNewsResult> DeleteAsync(int newsId, int ownerId)
     {
         var news = await _context.News
             .FirstOrDefaultAsync(n => n.Id == newsId);
 
         if (news is null)
-            return false;
+        {
+            return new DeleteNewsResult
+            {
+                IsNotFound = true
+            };
+        }
 
         if (news.OwnerId != ownerId)
-            return false;
+        {
+            return new DeleteNewsResult
+            {
+                IsForbidden = true
+            };
+        }
 
         _context.News.Remove(news);
         await _context.SaveChangesAsync();
 
-        return true;
-    }
-
-    private static System.Linq.Expressions.Expression<Func<News, NewsResponse>> MapToResponse()
-    {
-        return news => new NewsResponse
+        return new DeleteNewsResult
         {
-            Id = news.Id,
-            Title = news.Title,
-            Summary = news.Summary,
-            Category = news.Category,
-            Tags = news.Tags,
-            Content = news.Content,
-            OwnerId = news.OwnerId,
-            OwnerName = news.Owner.Name,
-            CreatedAt = news.CreatedAt,
-            UpdatedAt = news.UpdatedAt
-        };
-    }
-
-    private static NewsResponse MapToResponseObject(News news)
-    {
-        return new NewsResponse
-        {
-            Id = news.Id,
-            Title = news.Title,
-            Summary = news.Summary,
-            Category = news.Category,
-            Tags = news.Tags,
-            Content = news.Content,
-            OwnerId = news.OwnerId,
-            OwnerName = news.Owner.Name,
-            CreatedAt = news.CreatedAt,
-            UpdatedAt = news.UpdatedAt
+            IsSuccess = true
         };
     }
 }
