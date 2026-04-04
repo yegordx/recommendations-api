@@ -22,6 +22,35 @@ namespace BackendApi.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("BackendApi.Models.ClusterTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("KeyTagId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("TagEmbedding")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("KeyTagId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("ClusterTags");
+                });
+
             modelBuilder.Entity("BackendApi.Models.Interaction", b =>
                 {
                     b.Property<int>("Id")
@@ -33,30 +62,28 @@ namespace BackendApi.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("InteractionType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                    b.Property<int>("InteractionType")
+                        .HasColumnType("integer");
 
-                    b.Property<int>("NewsId")
+                    b.Property<int>("PostId")
                         .HasColumnType("integer");
 
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
-                    b.Property<double>("Weight")
+                    b.Property<double?>("ViewDurationSeconds")
                         .HasColumnType("double precision");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NewsId");
+                    b.HasIndex("PostId");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Interactions", (string)null);
+                    b.ToTable("Interactions");
                 });
 
-            modelBuilder.Entity("BackendApi.Models.News", b =>
+            modelBuilder.Entity("BackendApi.Models.KeyTag", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -64,37 +91,42 @@ namespace BackendApi.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Category")
+                    b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Content")
+                    b.Property<string>("TagEmbedding")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("KeyTags");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.Post", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
                         .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Embedding")
-                        .HasColumnType("text");
-
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("Summary")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<string>("Tags")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
+                    b.Property<string>("PostEmbedding")
+                        .HasColumnType("text");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -103,7 +135,65 @@ namespace BackendApi.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("News", (string)null);
+                    b.ToTable("Posts");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.PostClusterTag", b =>
+                {
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ClusterTagId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PostId", "ClusterTagId");
+
+                    b.HasIndex("ClusterTagId");
+
+                    b.ToTable("PostClusterTags");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.PostRawTag", b =>
+                {
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RawTagId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PostId", "RawTagId");
+
+                    b.HasIndex("RawTagId");
+
+                    b.ToTable("PostRawTags");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.RawTag", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("ClusterTagId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("TagEmbedding")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClusterTagId");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("RawTags");
                 });
 
             modelBuilder.Entity("BackendApi.Models.User", b =>
@@ -131,26 +221,75 @@ namespace BackendApi.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("SelectedInterests")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
-                    b.Property<string>("UserEmbedding")
-                        .HasColumnType("text");
-
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.UserInterestProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("ActualityScore")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("ClusterTagId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastInteractionAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LongTermEmbedding")
+                        .HasColumnType("text");
+
+                    b.Property<double>("LongTermWeight")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("ShortTermEmbedding")
+                        .HasColumnType("text");
+
+                    b.Property<double>("ShortTermWeight")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClusterTagId");
+
+                    b.HasIndex("UserId", "ClusterTagId")
+                        .IsUnique();
+
+                    b.ToTable("UserInterestProfiles");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.ClusterTag", b =>
+                {
+                    b.HasOne("BackendApi.Models.KeyTag", "KeyTag")
+                        .WithMany("ClusterTags")
+                        .HasForeignKey("KeyTagId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("KeyTag");
                 });
 
             modelBuilder.Entity("BackendApi.Models.Interaction", b =>
                 {
-                    b.HasOne("BackendApi.Models.News", "News")
+                    b.HasOne("BackendApi.Models.Post", "Post")
                         .WithMany("Interactions")
-                        .HasForeignKey("NewsId")
+                        .HasForeignKey("PostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -160,15 +299,15 @@ namespace BackendApi.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("News");
+                    b.Navigation("Post");
 
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("BackendApi.Models.News", b =>
+            modelBuilder.Entity("BackendApi.Models.Post", b =>
                 {
                     b.HasOne("BackendApi.Models.User", "Owner")
-                        .WithMany("NewsList")
+                        .WithMany("Posts")
                         .HasForeignKey("OwnerId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -176,16 +315,108 @@ namespace BackendApi.Migrations
                     b.Navigation("Owner");
                 });
 
-            modelBuilder.Entity("BackendApi.Models.News", b =>
+            modelBuilder.Entity("BackendApi.Models.PostClusterTag", b =>
+                {
+                    b.HasOne("BackendApi.Models.ClusterTag", "ClusterTag")
+                        .WithMany("PostClusterTags")
+                        .HasForeignKey("ClusterTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BackendApi.Models.Post", "Post")
+                        .WithMany("PostClusterTags")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClusterTag");
+
+                    b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.PostRawTag", b =>
+                {
+                    b.HasOne("BackendApi.Models.Post", "Post")
+                        .WithMany("PostRawTags")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BackendApi.Models.RawTag", "RawTag")
+                        .WithMany("PostRawTags")
+                        .HasForeignKey("RawTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+
+                    b.Navigation("RawTag");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.RawTag", b =>
+                {
+                    b.HasOne("BackendApi.Models.ClusterTag", "ClusterTag")
+                        .WithMany("RawTags")
+                        .HasForeignKey("ClusterTagId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ClusterTag");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.UserInterestProfile", b =>
+                {
+                    b.HasOne("BackendApi.Models.ClusterTag", "ClusterTag")
+                        .WithMany("UserInterestProfiles")
+                        .HasForeignKey("ClusterTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BackendApi.Models.User", "User")
+                        .WithMany("InterestProfiles")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClusterTag");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.ClusterTag", b =>
+                {
+                    b.Navigation("PostClusterTags");
+
+                    b.Navigation("RawTags");
+
+                    b.Navigation("UserInterestProfiles");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.KeyTag", b =>
+                {
+                    b.Navigation("ClusterTags");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.Post", b =>
                 {
                     b.Navigation("Interactions");
+
+                    b.Navigation("PostClusterTags");
+
+                    b.Navigation("PostRawTags");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.RawTag", b =>
+                {
+                    b.Navigation("PostRawTags");
                 });
 
             modelBuilder.Entity("BackendApi.Models.User", b =>
                 {
                     b.Navigation("Interactions");
 
-                    b.Navigation("NewsList");
+                    b.Navigation("InterestProfiles");
+
+                    b.Navigation("Posts");
                 });
 #pragma warning restore 612, 618
         }

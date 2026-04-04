@@ -18,13 +18,9 @@ public class User
     [Required]
     public string PasswordHash { get; set; } = string.Empty;
 
-    [MaxLength(500)]
-    public string? SelectedInterests { get; set; }
-
-    public string? UserEmbedding { get; set; }
-
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    public ICollection<News> NewsList { get; set; } = new List<News>();
+    public ICollection<Post> Posts { get; set; } = new List<Post>();
     public ICollection<Interaction> Interactions { get; set; } = new List<Interaction>();
+    public ICollection<UserInterestProfile> InterestProfiles { get; set; } = new List<UserInterestProfile>();
 }
