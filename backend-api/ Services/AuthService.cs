@@ -10,11 +10,19 @@ public class AuthService : IAuthService
 {
     private readonly AppDbContext _context;
     private readonly ITokenService _tokenService;
+    private readonly IFypEngineClient _fypEngineClient;
+    private readonly ILogger<AuthService> _logger;
 
-    public AuthService(AppDbContext context, ITokenService tokenService)
+    public AuthService(
+        AppDbContext context,
+        ITokenService tokenService,
+        IFypEngineClient fypEngineClient,
+        ILogger<AuthService> logger)
     {
         _context = context;
         _tokenService = tokenService;
+        _fypEngineClient = fypEngineClient;
+        _logger = logger;
     }
 
     public async Task<AuthResponse?> RegisterAsync(RegisterRequest request)
@@ -29,11 +37,32 @@ public class AuthService : IAuthService
         {
             Name = request.Name,
             Email = request.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            CreatedAt = DateTime.UtcNow
         };
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
+
+        if (request.KeyTagIds is not null && request.KeyTagIds.Count > 0)
+        {
+            try
+            {
+                await _fypEngineClient.InitializeUserInterestsAsync(
+                    new FypInitializeUserInterestsRequest
+                    {
+                        UserId = user.Id,
+                        KeyTagIds = request.KeyTagIds
+                    });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "FypEngine initialization failed for UserId={UserId}",
+                    user.Id);
+            }
+        }
 
         var token = _tokenService.CreateToken(user);
 
