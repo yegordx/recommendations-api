@@ -1,0 +1,19 @@
+# secrets
+.env
+
+# build outputs
+backend-api/bin/
+backend-api/obj/
+recommendation-api/__pycache__/
+recommendation-api/**/__pycache__/
+recommendation-api/.venv/
+
+# test / dev data
+test-data.json
+
+# Claude Code internals
+.claude/
+
+# OS
+.DS_Store
+Thumbs.db

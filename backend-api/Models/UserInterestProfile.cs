@@ -1,3 +1,5 @@
+using Pgvector;
+
 namespace BackendApi.Models;
 
 public class UserInterestProfile
@@ -10,8 +12,8 @@ public class UserInterestProfile
     public int ClusterTagId { get; set; }
     public ClusterTag ClusterTag { get; set; } = null!;
 
-    public string? ShortTermEmbedding { get; set; }
-    public string? LongTermEmbedding { get; set; }
+    public Vector? ShortTermEmbedding { get; set; }
+    public Vector? LongTermEmbedding { get; set; }
 
     public double ShortTermWeight { get; set; }
     public double LongTermWeight { get; set; }

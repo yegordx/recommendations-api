@@ -1,4 +1,5 @@
 using System.Text;
+using BackendApi.BackgroundJobs;
 using BackendApi.Data;
 using BackendApi.Services;
 using BackendApi.Services.Interfaces;
@@ -48,7 +49,9 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        o => o.UseVector()));
 
 builder.Services.Configure<JwtSettings>(
     builder.Configuration.GetSection("JwtSettings"));
@@ -81,9 +84,16 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<FypEngineSettings>(
+    builder.Configuration.GetSection("FypEngine"));
+
+builder.Services.AddHttpClient<IFypEngineClient, FypEngineClient>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddScoped<IFypEngineClient, FypEngineClient>();
+builder.Services.AddScoped<IPostService, PostService>();
+builder.Services.AddScoped<IInteractionService, InteractionService>();
+builder.Services.AddScoped<ITagService, TagService>();
+builder.Services.AddHostedService<TrendingScoreJob>();
 
 var app = builder.Build();
 

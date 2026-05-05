@@ -48,8 +48,8 @@ public class AuthService : IAuthService
         {
             try
             {
-                await _fypEngineClient.InitializeUserInterestsAsync(
-                    new FypInitializeUserInterestsRequest
+                await _fypEngineClient.UserInitAsync(
+                    new FypUserInitRequest
                     {
                         UserId = user.Id,
                         KeyTagIds = request.KeyTagIds

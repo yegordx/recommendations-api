@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Pgvector;
 
 namespace BackendApi.Models;
 
@@ -9,7 +10,7 @@ public class Post
     [Required]
     public string Body { get; set; } = string.Empty;
 
-    public string? PostEmbedding { get; set; }
+    public Vector? PostEmbedding { get; set; }
 
     public int OwnerId { get; set; }
     public User Owner { get; set; } = null!;

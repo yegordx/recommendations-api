@@ -1,0 +1,179 @@
+Архитектура системы рекомендаций новостей
+
+Общий принцип
+
+Backend (ASP.NET) собирает и хранит данные. Python/FYP Engine анализирует их и подбирает персональные рекомендации.
+
+В системе три основные сущности:
+- User — пользователь
+- Post — публикация
+- Interaction — действие пользователя с публикацией
+
+Главный источник рекомендаций — история взаимодействий: User → Interaction → Post
+
+---
+
+Роль Interaction
+
+InteractionType фиксирует действие пользователя:
+
+  View      → +1
+  Click     → +2
+  Like      → +4
+  Save      → +5
+  Dislike   → -4
+
+Веса не хранятся в БД — backend хранит сырой факт действия, Python сам применяет веса при обновлении профиля.
+
+---
+
+Трёхуровневая система тегов
+
+Сырые теги нормализуются в иерархию:
+
+  RawTag → ClusterTag → KeyTag
+
+Например:
+  "ChatGPT", "OpenAI", "нейромережі"  →  ClusterTag: AI  →  KeyTag: Technology
+  "Ліга чемпіонів", "Манчестер Сіті"  →  ClusterTag: Football  →  KeyTag: Sport
+
+Это позволяет системе не считать "ChatGPT" и "штучний інтелект" разными темами.
+
+Каждый ClusterTag имеет собственный TagEmbedding — вектор смысла этого кластера в семантическом пространстве. Он используется при поиске.
+
+Python FYP Engine при обработке нового поста:
+- извлекает RawTags
+- маппит их в ClusterTags и KeyTags
+- генерирует PostEmbedding (вектор текста поста)
+- сохраняет всё через backend
+
+---
+
+Профиль пользователя (UserInterestProfile)
+
+Хранится по одной записи на пару (User, ClusterTag). Обновляется инкрементально при каждом interaction.
+
+Поля:
+  ShortTermEmbedding  — вектор недавних интересов пользователя внутри кластера
+  LongTermEmbedding   — вектор исторических интересов внутри кластера
+  ShortTermWeight     — скалярный вес (насколько активен в кластере сейчас)
+  LongTermWeight      — скалярный вес (насколько важен кластер исторически)
+  ActualityScore      — свежесть: затухает со временем, если нет взаимодействий
+
+Ключевое: ShortTermEmbedding и LongTermEmbedding — это НЕ embedding кластера.
+Это взвешенное среднее PostEmbedding тех постов, с которыми пользователь взаимодействовал в данном кластере. Они указывают, в какую сторону ВНУТРИ кластера смотрят интересы пользователя.
+
+Обновление при interaction с постом кластера C:
+
+  interaction_weight = вес типа (Like=4 и т.д.)
+
+  # EMA с разной скоростью затухания
+  ShortTermEmbedding[C] = (1 - 0.3) * old + 0.3 * (interaction_weight * post_embedding)
+  LongTermEmbedding[C]  = (1 - 0.05) * old + 0.05 * (interaction_weight * post_embedding)
+
+  ShortTermWeight[C] += interaction_weight  (с поправкой на давность)
+  LongTermWeight[C]  += interaction_weight * 0.1
+
+ActualityScore затухает фоновым процессом (раз в несколько часов):
+
+  ActualityScore = exp(-days_since_last_interaction / 7)   # полураспад 7 дней
+
+---
+
+Как подбираются рекомендации
+
+Поиск выполняется отдельно для каждого активного кластера пользователя — не через один общий вектор, чтобы не смешивать несвязанные интересы.
+
+Шаг 1 — Вектор поиска для кластера C
+
+  cluster_vector = ActualityScore * ShortTermEmbedding[C]
+                 + (1 - ActualityScore) * LongTermEmbedding[C]
+
+  Если пользователь активен сегодня → доминирует ShortTerm (текущее настроение)
+  Если давно не заходил → доминирует LongTerm (устойчивые интересы)
+
+Шаг 2 — pgvector ANN-поиск по каждому кластеру
+
+  Для каждого кластера C: найти топ-50 постов ближайших к cluster_vector,
+  исключая уже просмотренные пользователем.
+
+Шаг 3 — Аллокация слотов пропорционально весам
+
+  combined_weight[C] = LongTermWeight[C] + ActualityScore[C] * ShortTermWeight[C]
+
+  slots[C] = round(N * combined_weight[C] / sum(combined_weight))
+
+  Пример (N=20):
+    AI:       combined=10.4  →  14 постов
+    Football: combined=4.1   →   3 поста
+    Politics: combined=4.6   →   3 поста
+
+Шаг 4 — Отбор внутри каждого кластера
+
+  Для каждого кластера берём топ по:
+  final_score = 0.7 * cluster_relevance + 0.3 * freshness_score
+
+Шаг 5 — Exploration-слоты (1-2 поста)
+
+  Посты из PostTrendingScore, предпочтительно из кластеров, где у пользователя
+  слабый профиль. Предотвращает замыкание ленты в пузырь.
+
+Шаг 6 — Финальный порядок
+
+  Round-robin по кластерам: AI → Football → AI → Politics → AI → AI → ...
+
+---
+
+Система Popular / Trending
+
+Фоновый процесс Python FYP Engine (каждые 10 минут) пересчитывает:
+
+  TrendingScore = Σ (interaction_weight * exp(-age_hours / 12))
+
+  half_life = 12 часов — пост с лайками час назад ценнее поста с лайками вчера.
+
+Результаты хранятся в таблице PostTrendingScore (топ-200).
+Опционально — сегментация по KeyTag (trending in Technology, trending in Sport).
+
+Cold start (новый пользователь без interactions):
+  Вместо персонализированной ленты — топ из PostTrendingScore.
+  Постепенно переходит к персональной по мере накопления взаимодействий.
+
+---
+
+Поток данных
+
+  Interaction пользователя
+        │
+        ├─→ Backend: сохранить Interaction в БД
+        └─→ FYP Engine (онлайн): обновить UserInterestProfile инкрементально
+                                  (пересчитать ShortTerm/LongTerm/Actuality)
+
+  Каждые 10 минут (офлайн):
+        FYP Engine → пересчитать PostTrendingScore
+
+  GET /api/recommendations/me
+        │
+        Client → Backend → FYP Engine:
+                              1. per-cluster pgvector поиск
+                              2. аллокация слотов по combined_weight
+                              3. отбор по relevance + freshness
+                              4. добавить exploration из TrendingScore
+                              5. round-robin упорядочивание
+                           → Backend → Client (посты с метаданными)
+
+---
+
+Разделение ответственности
+
+Backend (ASP.NET):
+  - регистрация / логин / JWT
+  - хранение User, Post, Interaction, тегов, UserInterestProfile
+  - API для FYP Engine и клиента
+  - передача запроса рекомендаций в FYP Engine
+
+FYP Engine (Python):
+  - обработка тегов при создании поста (RawTag → ClusterTag → KeyTag → PostEmbedding)
+  - инкрементальное обновление UserInterestProfile при каждом interaction
+  - фоновый пересчёт PostTrendingScore
+  - подбор рекомендаций: per-cluster поиск, аллокация, ранжирование

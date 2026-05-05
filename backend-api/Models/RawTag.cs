@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using BackendApi.Services.Interfaces;
+using Pgvector;
 
 namespace BackendApi.Models;
 
@@ -11,7 +12,7 @@ public class RawTag : ITag
     [MaxLength(100)]
     public string Name { get; set; } = string.Empty;
 
-    public string? TagEmbedding { get; set; }
+    public Vector? TagEmbedding { get; set; }
 
     public int? ClusterTagId { get; set; }
     public ClusterTag? ClusterTag { get; set; }

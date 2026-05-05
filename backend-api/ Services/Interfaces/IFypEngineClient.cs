@@ -4,9 +4,8 @@ namespace BackendApi.Services.Interfaces;
 
 public interface IFypEngineClient
 {
-    Task UserInitialize(FypUserInitRequest request);
-    Task ProcessPostAsync(FypProcessPostRequest request);
-    Task UpdateUserProfileFromInteractionAsync(FypUpdateUserProfileRequest request);
-    Task<List<int>> GetRecommendationsAsync(int userId, int count);
-    
+    Task UserInitAsync(FypUserInitRequest request); //attach interests to user on mentioned KeyTagIds
+    Task ProcessPostAsync(FypProcessPostRequest request); //attach ClusterTag, embeddings of post and RawTags to post
+    Task UserUpdateAsync(FypUserUpdateRequest request); //update Users Interest Profile based on interaction
+    Task<List<int>> GetFypAsync(int userId, int count, IEnumerable<int>? excludeIds = null);
 }

@@ -1,0 +1,13 @@
+using BackendApi.DTOs;
+using BackendApi.Models;
+
+namespace BackendApi.Services.Interfaces;
+
+public interface IPostService
+{
+    Task<PostResponse> CreateAsync(int ownerId, string ownerName, CreatePostRequest request);
+    Task<PostResponse?> GetByIdAsync(int id);
+    Task<List<PostResponse>> GetAllAsync(int page, int pageSize);
+    Task<List<PostResponse>> GetByIdsAsync(List<int> ids);
+    Task<DeleteResult> DeleteAsync(int id, int requestingUserId);
+}

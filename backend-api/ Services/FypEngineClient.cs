@@ -1,53 +1,80 @@
+using System.Net.Http.Json;
 using BackendApi.DTOs;
 using BackendApi.Services.Interfaces;
+using BackendApi.Settings;
+using Microsoft.Extensions.Options;
 
 namespace BackendApi.Services;
 
 public class FypEngineClient : IFypEngineClient
 {
+    private readonly HttpClient _http;
     private readonly ILogger<FypEngineClient> _logger;
 
-    public FypEngineClient(ILogger<FypEngineClient> logger)
+    public FypEngineClient(HttpClient http, IOptions<FypEngineSettings> options, ILogger<FypEngineClient> logger)
     {
+        _http = http;
+        _http.BaseAddress = new Uri(options.Value.BaseUrl);
         _logger = logger;
     }
 
-    public Task UserInitAsync(FypUserInitRequest request)
+    public async Task UserInitAsync(FypUserInitRequest request)
     {
-        _logger.LogInformation(
-            "Stub FYP init interests for UserId={UserId}, KeyTagIds=[{KeyTagIds}]",
-            request.UserId,
-            string.Join(", ", request.KeyTagIds));
-
-        return Task.CompletedTask;
+        try
+        {
+            var response = await _http.PostAsJsonAsync("/fyp/user/init", request);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FypEngine UserInit failed for UserId={UserId}", request.UserId);
+        }
     }
 
-    public Task ProcessPostAsync(FypProcessPostRequest request)
+    public async Task ProcessPostAsync(FypProcessPostRequest request)
     {
-        _logger.LogInformation(
-            "Stub FYP process post for PostId={PostId}",
-            request.PostId);
-
-        return Task.CompletedTask;
+        try
+        {
+            var response = await _http.PostAsJsonAsync("/fyp/post/process", request);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FypEngine ProcessPost failed for PostId={PostId}", request.PostId);
+        }
     }
 
-    public Task UserUpdateAsync(FypUserUpdateRequest request)
+    public async Task UserUpdateAsync(FypUserUpdateRequest request)
     {
-        _logger.LogInformation(
-            "Stub FYP update profile for UserId={UserId}, InteractionId={InteractionId}",
-            request.UserId,
-            request.InteractionId);
-
-        return Task.CompletedTask;
+        try
+        {
+            var response = await _http.PostAsJsonAsync("/fyp/user/update", request);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FypEngine UserUpdate failed for UserId={UserId}", request.UserId);
+        }
     }
 
-    public Task<List<int>> GetRecommendationsAsync(int userId, int count)
+    public async Task<List<int>> GetFypAsync(int userId, int count, IEnumerable<int>? excludeIds = null)
     {
-        _logger.LogInformation(
-            "Stub FYP get recommendations for UserId={UserId}, Count={Count}",
-            userId,
-            count);
-
-        return Task.FromResult(new List<int>());
+        try
+        {
+            var url = $"/fyp?user_id={userId}&count={count}";
+            if (excludeIds is not null)
+            {
+                var ids = string.Join(",", excludeIds);
+                if (ids.Length > 0)
+                    url += $"&exclude={ids}";
+            }
+            var result = await _http.GetFromJsonAsync<List<int>>(url);
+            return result ?? [];
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FypEngine GetFyp failed for UserId={UserId}", userId);
+            return [];
+        }
     }
 }

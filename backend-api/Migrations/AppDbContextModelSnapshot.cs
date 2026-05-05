@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
 
@@ -17,9 +18,10 @@ namespace BackendApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.8")
+                .HasAnnotation("ProductVersion", "9.0.4")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("BackendApi.Models.ClusterTag", b =>
@@ -38,8 +40,8 @@ namespace BackendApi.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
-                    b.Property<string>("TagEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("TagEmbedding")
+                        .HasColumnType("vector");
 
                     b.HasKey("Id");
 
@@ -96,8 +98,8 @@ namespace BackendApi.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("TagEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("TagEmbedding")
+                        .HasColumnType("vector");
 
                     b.HasKey("Id");
 
@@ -125,8 +127,8 @@ namespace BackendApi.Migrations
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer");
 
-                    b.Property<string>("PostEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("PostEmbedding")
+                        .HasColumnType("vector");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -168,6 +170,22 @@ namespace BackendApi.Migrations
                     b.ToTable("PostRawTags");
                 });
 
+            modelBuilder.Entity("BackendApi.Models.PostTrendingScore", b =>
+                {
+                    b.Property<int>("PostId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ComputedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("PostId");
+
+                    b.ToTable("PostTrendingScores");
+                });
+
             modelBuilder.Entity("BackendApi.Models.RawTag", b =>
                 {
                     b.Property<int>("Id")
@@ -184,8 +202,8 @@ namespace BackendApi.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("TagEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("TagEmbedding")
+                        .HasColumnType("vector");
 
                     b.HasKey("Id");
 
@@ -246,14 +264,14 @@ namespace BackendApi.Migrations
                     b.Property<DateTime?>("LastInteractionAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("LongTermEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("LongTermEmbedding")
+                        .HasColumnType("vector");
 
                     b.Property<double>("LongTermWeight")
                         .HasColumnType("double precision");
 
-                    b.Property<string>("ShortTermEmbedding")
-                        .HasColumnType("text");
+                    b.Property<Vector>("ShortTermEmbedding")
+                        .HasColumnType("vector");
 
                     b.Property<double>("ShortTermWeight")
                         .HasColumnType("double precision");
@@ -351,6 +369,17 @@ namespace BackendApi.Migrations
                     b.Navigation("Post");
 
                     b.Navigation("RawTag");
+                });
+
+            modelBuilder.Entity("BackendApi.Models.PostTrendingScore", b =>
+                {
+                    b.HasOne("BackendApi.Models.Post", "Post")
+                        .WithOne()
+                        .HasForeignKey("BackendApi.Models.PostTrendingScore", "PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
                 });
 
             modelBuilder.Entity("BackendApi.Models.RawTag", b =>

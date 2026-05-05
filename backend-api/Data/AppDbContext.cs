@@ -21,10 +21,22 @@ public class AppDbContext : DbContext
     public DbSet<PostClusterTag> PostClusterTags => Set<PostClusterTag>();
 
     public DbSet<UserInterestProfile> UserInterestProfiles => Set<UserInterestProfile>();
+    public DbSet<PostTrendingScore> PostTrendingScores => Set<PostTrendingScore>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.HasPostgresExtension("vector");
+
+        modelBuilder.Entity<PostTrendingScore>()
+            .HasKey(pts => pts.PostId);
+
+        modelBuilder.Entity<PostTrendingScore>()
+            .HasOne(pts => pts.Post)
+            .WithOne()
+            .HasForeignKey<PostTrendingScore>(pts => pts.PostId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<User>()
             .HasIndex(u => u.Email)
