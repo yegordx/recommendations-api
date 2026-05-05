@@ -68,6 +68,26 @@ public class PostService : IPostService
         return posts.Select(MapToResponse).ToList();
     }
 
+    public async Task<List<PostResponse>> SearchAsync(string query, int page, int pageSize)
+    {
+        var pattern = $"%{query}%";
+        var posts = await _db.Posts
+            .Include(p => p.Owner)
+            .Include(p => p.PostClusterTags)
+                .ThenInclude(pct => pct.ClusterTag)
+                    .ThenInclude(ct => ct.KeyTag)
+            .Where(p => EF.Functions.ILike(p.Body, pattern))
+            .OrderByDescending(p => p.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+
+        return posts.Select(MapToResponse).ToList();
+    }
+
+    public Task TrackSearchAsync(int userId, string query) =>
+        _fyp.SearchUpdateAsync(new FypSearchUpdateRequest { UserId = userId, Query = query });
+
     public async Task<List<PostResponse>> GetByIdsAsync(List<int> ids)
     {
         var posts = await _db.Posts

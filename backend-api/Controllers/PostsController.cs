@@ -44,6 +44,24 @@ public class PostsController : ControllerBase
         return Ok(posts);
     }
 
+    [HttpGet("search")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Search([FromQuery] string q, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        if (string.IsNullOrWhiteSpace(q)) return Ok(Array.Empty<object>());
+        var posts = await _posts.SearchAsync(q.Trim(), page, pageSize);
+        return Ok(posts);
+    }
+
+    [HttpPost("search/track")]
+    public IActionResult TrackSearch([FromBody] TrackSearchRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Query)) return NoContent();
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        _ = _posts.TrackSearchAsync(userId, request.Query.Trim());
+        return NoContent();
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

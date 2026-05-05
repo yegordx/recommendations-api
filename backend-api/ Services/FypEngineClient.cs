@@ -57,6 +57,19 @@ public class FypEngineClient : IFypEngineClient
         }
     }
 
+    public async Task SearchUpdateAsync(FypSearchUpdateRequest request)
+    {
+        try
+        {
+            var response = await _http.PostAsJsonAsync("/fyp/search/update", request);
+            response.EnsureSuccessStatusCode();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "FypEngine SearchUpdate failed for UserId={UserId}", request.UserId);
+        }
+    }
+
     public async Task<List<int>> GetFypAsync(int userId, int count, IEnumerable<int>? excludeIds = null)
     {
         try

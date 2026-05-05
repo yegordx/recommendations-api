@@ -18,3 +18,8 @@ class ProcessPostRequest(_CamelModel):
 class UserUpdateRequest(_CamelModel):
     user_id: int
     interaction_id: int
+
+
+class SearchUpdateRequest(_CamelModel):
+    user_id: int
+    query: str
