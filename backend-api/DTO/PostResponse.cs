@@ -8,4 +8,5 @@ public class PostResponse
     public string OwnerName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public List<ClusterTagResponse> ClusterTags { get; set; } = new();
+    public List<RawTagResponse> UserTags { get; set; } = new();
 }

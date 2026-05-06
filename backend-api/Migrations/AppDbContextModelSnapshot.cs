@@ -197,6 +197,9 @@ namespace BackendApi.Migrations
                     b.Property<int?>("ClusterTagId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsUserAdded")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)

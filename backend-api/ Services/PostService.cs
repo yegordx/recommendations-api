@@ -28,6 +28,35 @@ public class PostService : IPostService
         _db.Posts.Add(post);
         await _db.SaveChangesAsync();
 
+        var userTags = new List<RawTagResponse>();
+
+        if (request.Tags is { Count: > 0 })
+        {
+            var normalizedNames = request.Tags
+                .Select(t => t.Trim().ToLowerInvariant())
+                .Where(t => t.Length > 0)
+                .Distinct()
+                .ToList();
+
+            foreach (var name in normalizedNames)
+            {
+                var rawTag = await _db.RawTags
+                    .FirstOrDefaultAsync(r => r.Name == name && r.IsUserAdded);
+
+                if (rawTag is null)
+                {
+                    rawTag = new RawTag { Name = name, IsUserAdded = true };
+                    _db.RawTags.Add(rawTag);
+                    await _db.SaveChangesAsync();
+                }
+
+                _db.PostRawTags.Add(new PostRawTag { PostId = post.Id, RawTagId = rawTag.Id });
+                userTags.Add(new RawTagResponse { Id = rawTag.Id, Name = rawTag.Name });
+            }
+
+            await _db.SaveChangesAsync();
+        }
+
         _ = _fyp.ProcessPostAsync(new FypProcessPostRequest { PostId = post.Id });
 
         return new PostResponse
@@ -37,7 +66,8 @@ public class PostService : IPostService
             OwnerId = post.OwnerId,
             OwnerName = ownerName,
             CreatedAt = post.CreatedAt,
-            ClusterTags = []
+            ClusterTags = [],
+            UserTags = userTags
         };
     }
 
@@ -48,6 +78,8 @@ public class PostService : IPostService
             .Include(p => p.PostClusterTags)
                 .ThenInclude(pct => pct.ClusterTag)
                     .ThenInclude(ct => ct.KeyTag)
+            .Include(p => p.PostRawTags)
+                .ThenInclude(prt => prt.RawTag)
             .FirstOrDefaultAsync(p => p.Id == id);
 
         return post is null ? null : MapToResponse(post);
@@ -60,6 +92,8 @@ public class PostService : IPostService
             .Include(p => p.PostClusterTags)
                 .ThenInclude(pct => pct.ClusterTag)
                     .ThenInclude(ct => ct.KeyTag)
+            .Include(p => p.PostRawTags)
+                .ThenInclude(prt => prt.RawTag)
             .OrderByDescending(p => p.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -76,6 +110,8 @@ public class PostService : IPostService
             .Include(p => p.PostClusterTags)
                 .ThenInclude(pct => pct.ClusterTag)
                     .ThenInclude(ct => ct.KeyTag)
+            .Include(p => p.PostRawTags)
+                .ThenInclude(prt => prt.RawTag)
             .Where(p => EF.Functions.ILike(p.Body, pattern))
             .OrderByDescending(p => p.CreatedAt)
             .Skip((page - 1) * pageSize)
@@ -96,6 +132,8 @@ public class PostService : IPostService
             .Include(p => p.PostClusterTags)
                 .ThenInclude(pct => pct.ClusterTag)
                     .ThenInclude(ct => ct.KeyTag)
+            .Include(p => p.PostRawTags)
+                .ThenInclude(prt => prt.RawTag)
             .ToListAsync();
 
         var postById = posts.ToDictionary(p => p.Id);
@@ -129,6 +167,10 @@ public class PostService : IPostService
             Name = pct.ClusterTag.Name,
             KeyTagId = pct.ClusterTag.KeyTagId,
             KeyTagName = pct.ClusterTag.KeyTag?.Name ?? string.Empty
-        }).ToList()
+        }).ToList(),
+        UserTags = post.PostRawTags
+            .Where(prt => prt.RawTag.IsUserAdded)
+            .Select(prt => new RawTagResponse { Id = prt.RawTag.Id, Name = prt.RawTag.Name })
+            .ToList()
     };
 }

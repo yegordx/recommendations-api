@@ -76,4 +76,15 @@ public class TagService : ITagService
             })
             .ToListAsync();
     }
+
+    public async Task<List<RawTagResponse>> SearchUserTagsAsync(string query, int limit)
+    {
+        var pattern = $"%{query.ToLowerInvariant()}%";
+        return await _db.RawTags
+            .Where(r => r.IsUserAdded && EF.Functions.ILike(r.Name, pattern))
+            .OrderBy(r => r.Name)
+            .Take(limit)
+            .Select(r => new RawTagResponse { Id = r.Id, Name = r.Name })
+            .ToListAsync();
+    }
 }

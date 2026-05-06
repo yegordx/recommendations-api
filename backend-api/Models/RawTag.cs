@@ -17,5 +17,7 @@ public class RawTag : ITag
     public int? ClusterTagId { get; set; }
     public ClusterTag? ClusterTag { get; set; }
 
+    public bool IsUserAdded { get; set; }
+
     public ICollection<PostRawTag> PostRawTags { get; set; } = new List<PostRawTag>();
 }

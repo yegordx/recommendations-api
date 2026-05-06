@@ -30,6 +30,14 @@ public class TagsController : ControllerBase
         return CreatedAtAction(nameof(GetKeyTags), result);
     }
 
+    [HttpGet("raw/search")]
+    public async Task<IActionResult> SearchUserTags([FromQuery] string q, [FromQuery] int limit = 10)
+    {
+        if (string.IsNullOrWhiteSpace(q)) return Ok(Array.Empty<object>());
+        var result = await _tags.SearchUserTagsAsync(q.Trim(), Math.Clamp(limit, 1, 20));
+        return Ok(result);
+    }
+
     [HttpGet("clusters")]
     public async Task<IActionResult> GetClusterTags([FromQuery] int? keyTagId = null)
     {
