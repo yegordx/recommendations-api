@@ -40,16 +40,20 @@ def handle(user_id: int, count: int, exclude_ids: list[int] | None = None) -> li
             )
             profiles = cur.fetchall()
 
+            # the user's own posts never go into their feed
+            cur.execute('SELECT "Id" FROM "Posts" WHERE "OwnerId" = %s', (user_id,))
+            own_ids = {row["Id"] for row in cur.fetchall()}
+
             # cold start: return trending
             if not profiles:
-                return _get_trending(cur, count, exclude=set(exclude_ids) if exclude_ids else None)
+                return _get_trending(cur, count, exclude=own_ids | set(exclude_ids or []))
 
-            # already-seen post ids (interacted with + explicitly excluded by caller)
+            # already-seen post ids (interacted with + explicitly excluded by caller + own posts)
             cur.execute(
                 'SELECT DISTINCT "PostId" FROM "Interactions" WHERE "UserId" = %s',
                 (user_id,),
             )
-            seen_ids = {row["PostId"] for row in cur.fetchall()}
+            seen_ids = {row["PostId"] for row in cur.fetchall()} | own_ids
             if exclude_ids:
                 seen_ids |= set(exclude_ids)
 

@@ -29,9 +29,9 @@ public class TrendingScoreJob : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // First run right at start, so new users get a trending feed without waiting 10 minutes.
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(Interval, stoppingToken);
             try
             {
                 await ComputeAsync(stoppingToken);
@@ -40,6 +40,7 @@ public class TrendingScoreJob : BackgroundService
             {
                 _logger.LogError(ex, "TrendingScoreJob failed");
             }
+            await Task.Delay(Interval, stoppingToken);
         }
     }
 
