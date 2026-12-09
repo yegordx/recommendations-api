@@ -84,6 +84,9 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+builder.Services.Configure<AdminSettings>(
+    builder.Configuration.GetSection("Admin"));
+
 builder.Services.Configure<FypEngineSettings>(
     builder.Configuration.GetSection("FypEngine"));
 
@@ -97,6 +100,12 @@ builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 builder.Services.AddHostedService<TrendingScoreJob>();
 
 var app = builder.Build();
+
+// Create or update the schema on start, so `docker compose up` gives a working database.
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 if (app.Environment.IsDevelopment())
 {

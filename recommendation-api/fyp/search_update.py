@@ -7,6 +7,7 @@ SearchUpdate: called after a user performs a search query.
 """
 import numpy as np
 from db import get_conn
+from fyp.decay import PROFILE_WEIGHTS
 from embeddings import embed
 
 SEARCH_WEIGHT = 1.5      # explicit intent, but passive — between View(1.0) and Click(2.0)
@@ -38,9 +39,9 @@ async def handle(user_id: int, query: str) -> None:
             cluster_tag_id = cluster_row["Id"]
 
             cur.execute(
-                """
+                f"""
                 SELECT "Id", "ShortTermEmbedding", "LongTermEmbedding",
-                       "ShortTermWeight", "LongTermWeight", "ActualityScore"
+                       {PROFILE_WEIGHTS}
                 FROM "UserInterestProfiles"
                 WHERE "UserId" = %s AND "ClusterTagId" = %s
                 """,

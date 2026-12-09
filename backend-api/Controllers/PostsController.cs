@@ -38,9 +38,9 @@ public class PostsController : ControllerBase
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] int? ownerId = null)
     {
-        var posts = await _posts.GetAllAsync(page, pageSize);
+        var posts = await _posts.GetAllAsync(page, pageSize, ownerId);
         return Ok(posts);
     }
 

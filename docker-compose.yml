@@ -9,7 +9,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"   # this machine only
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d
@@ -27,7 +27,7 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       OPENAI_API_KEY: ${OPENAI_API_KEY}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"   # internal engine: this machine only, never the network
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +45,7 @@ services:
       JwtSettings__Audience: NewsRecommenderMobileApp
       JwtSettings__ExpiresInMinutes: 60
       FypEngine__BaseUrl: http://recommendation-api:8000
+      Admin__Emails__0: ${ADMIN_EMAIL:-}
     ports:
       - "5241:8080"
     depends_on:

@@ -51,7 +51,7 @@ dotnet ef database update
 
 The API is a minimal ASP.NET Core 8 app with no test project yet. Entry point is [backend-api/Program.cs](backend-api/Program.cs).
 
-**Service registration pattern**: interfaces in `backend-api/ Services/Interfaces/` (note the leading space in the directory name), implementations in `backend-api/ Services/`. All services are registered as `Scoped` in `Program.cs`.
+**Service registration pattern**: interfaces in `backend-api/Services/Interfaces/`, implementations in `backend-api/Services/`. All services are registered as `Scoped` in `Program.cs`.
 
 **Auth flow**: `POST /api/auth/register` and `POST /api/auth/login` both return a JWT. Passwords are hashed with BCrypt. JWT settings (issuer, audience, key, expiry) live in `appsettings.json` under `JwtSettings`.
 

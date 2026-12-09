@@ -11,11 +11,15 @@ namespace BackendApi.Services;
 
 public class TokenService : ITokenService
 {
-    private readonly JwtSettings _jwtSettings;
+    public const string AdminRole = "admin";
 
-    public TokenService(IOptions<JwtSettings> jwtOptions)
+    private readonly JwtSettings _jwtSettings;
+    private readonly AdminSettings _admin;
+
+    public TokenService(IOptions<JwtSettings> jwtOptions, IOptions<AdminSettings> adminOptions)
     {
         _jwtSettings = jwtOptions.Value;
+        _admin = adminOptions.Value;
     }
 
     public string CreateToken(User user)
@@ -27,6 +31,10 @@ public class TokenService : ITokenService
             new(ClaimTypes.Name, user.Name),
             new(ClaimTypes.NameIdentifier, user.Id.ToString())
         };
+
+        if (_admin.Emails.Any(e => !string.IsNullOrWhiteSpace(e)
+                                   && string.Equals(e.Trim(), user.Email, StringComparison.OrdinalIgnoreCase)))
+            claims.Add(new Claim(ClaimTypes.Role, AdminRole));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Key));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

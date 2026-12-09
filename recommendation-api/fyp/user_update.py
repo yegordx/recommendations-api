@@ -10,6 +10,7 @@ UserUpdate: called after every interaction.
 import math
 import numpy as np
 from db import get_conn
+from fyp.decay import PROFILE_WEIGHTS
 
 # interaction type values match the C# InteractionType enum
 INTERACTION_WEIGHTS = {
@@ -58,9 +59,9 @@ def handle(user_id: int, interaction_id: int) -> None:
 
             # load existing profile
             cur.execute(
-                """
+                f"""
                 SELECT "Id", "ShortTermEmbedding", "LongTermEmbedding",
-                       "ShortTermWeight", "LongTermWeight", "ActualityScore"
+                       {PROFILE_WEIGHTS}
                 FROM "UserInterestProfiles"
                 WHERE "UserId" = %s AND "ClusterTagId" = %s
                 """,

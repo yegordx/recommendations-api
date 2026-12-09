@@ -1,6 +1,7 @@
 -- Seed data for news_recommender
--- Run with: docker compose exec postgres psql -U postgres -d news_recommender -f /seed.sql
--- Or: psql -U postgres -d news_recommender -f database/seed.sql
+-- Run from the repository root after the backend has created the tables:
+--   docker compose exec -T postgres psql -U postgres -d news_recommender < database/seed.sql
+-- Or with a local psql: psql -h localhost -U postgres -d news_recommender -f database/seed.sql
 
 -- ─── Key Tags ────────────────────────────────────────────────────────────────
 INSERT INTO "KeyTags" ("Name") VALUES
@@ -28,11 +29,11 @@ ON CONFLICT ("Name") DO NOTHING;
 
 -- ─── Users (password = "password123" hashed with BCrypt cost=11) ──────────────
 INSERT INTO "Users" ("Name", "Email", "PasswordHash", "CreatedAt") VALUES
-    ('alex_tech',    'alex@example.com',    '$2a$11$rBd/QrxGTOJSmXkjJ3fvTOm5U3tqRlKiXJFOZ1cBB8BYVnZWg3Uf6', NOW() - INTERVAL '10 days'),
-    ('travel_bug',   'travel@example.com',  '$2a$11$rBd/QrxGTOJSmXkjJ3fvTOm5U3tqRlKiXJFOZ1cBB8BYVnZWg3Uf6', NOW() - INTERVAL '8 days'),
-    ('sci_nerd',     'sci@example.com',     '$2a$11$rBd/QrxGTOJSmXkjJ3fvTOm5U3tqRlKiXJFOZ1cBB8BYVnZWg3Uf6', NOW() - INTERVAL '6 days'),
-    ('cooluser123',  'cool@example.com',    '$2a$11$rBd/QrxGTOJSmXkjJ3fvTOm5U3tqRlKiXJFOZ1cBB8BYVnZWg3Uf6', NOW() - INTERVAL '4 days'),
-    ('sport_fan',    'sport@example.com',   '$2a$11$rBd/QrxGTOJSmXkjJ3fvTOm5U3tqRlKiXJFOZ1cBB8BYVnZWg3Uf6', NOW() - INTERVAL '2 days')
+    ('alex_tech',    'alex@example.com',    '$2a$11$uihUYVFe8KLMbdgZwkl4tuVv5EFTWbcYJPxbU8us27o4yl8ek4vcG', NOW() - INTERVAL '10 days'),
+    ('travel_bug',   'travel@example.com',  '$2a$11$uihUYVFe8KLMbdgZwkl4tuVv5EFTWbcYJPxbU8us27o4yl8ek4vcG', NOW() - INTERVAL '8 days'),
+    ('sci_nerd',     'sci@example.com',     '$2a$11$uihUYVFe8KLMbdgZwkl4tuVv5EFTWbcYJPxbU8us27o4yl8ek4vcG', NOW() - INTERVAL '6 days'),
+    ('cooluser123',  'cool@example.com',    '$2a$11$uihUYVFe8KLMbdgZwkl4tuVv5EFTWbcYJPxbU8us27o4yl8ek4vcG', NOW() - INTERVAL '4 days'),
+    ('sport_fan',    'sport@example.com',   '$2a$11$uihUYVFe8KLMbdgZwkl4tuVv5EFTWbcYJPxbU8us27o4yl8ek4vcG', NOW() - INTERVAL '2 days')
 ON CONFLICT ("Email") DO NOTHING;
 
 -- ─── Posts ────────────────────────────────────────────────────────────────────

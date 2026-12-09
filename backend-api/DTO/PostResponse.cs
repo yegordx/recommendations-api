@@ -7,6 +7,7 @@ public class PostResponse
     public int OwnerId { get; set; }
     public string OwnerName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
+    public int LikeCount { get; set; }
     public List<ClusterTagResponse> ClusterTags { get; set; } = new();
     public List<RawTagResponse> UserTags { get; set; } = new();
 }

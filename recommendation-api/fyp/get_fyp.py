@@ -15,6 +15,7 @@ import random
 import numpy as np
 from datetime import datetime, timezone
 from db import get_conn
+from fyp.decay import PROFILE_WEIGHTS
 
 FRESHNESS_HALF_LIFE_HOURS = 24.0
 RELEVANCE_WEIGHT = 0.7
@@ -27,10 +28,10 @@ def handle(user_id: int, count: int, exclude_ids: list[int] | None = None) -> li
         with conn.cursor() as cur:
             # load active profiles
             cur.execute(
-                """
+                f"""
                 SELECT "ClusterTagId",
                        "ShortTermEmbedding", "LongTermEmbedding",
-                       "ShortTermWeight", "LongTermWeight", "ActualityScore"
+                       {PROFILE_WEIGHTS}
                 FROM "UserInterestProfiles"
                 WHERE "UserId" = %s
                   AND ("ShortTermEmbedding" IS NOT NULL OR "LongTermEmbedding" IS NOT NULL)

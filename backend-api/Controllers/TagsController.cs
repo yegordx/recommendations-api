@@ -1,4 +1,5 @@
 using BackendApi.DTOs;
+using BackendApi.Services;
 using BackendApi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,7 +24,7 @@ public class TagsController : ControllerBase
     }
 
     [HttpPost("keys")]
-    [Authorize]
+    [Authorize(Roles = TokenService.AdminRole)]
     public async Task<IActionResult> CreateKeyTag([FromBody] CreateKeyTagRequest request)
     {
         var result = await _tags.CreateKeyTagAsync(request);
@@ -48,7 +49,7 @@ public class TagsController : ControllerBase
     }
 
     [HttpPost("clusters")]
-    [Authorize]
+    [Authorize(Roles = TokenService.AdminRole)]
     public async Task<IActionResult> CreateClusterTag([FromBody] CreateClusterTagRequest request)
     {
         try

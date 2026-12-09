@@ -82,12 +82,18 @@ public class PostService : IPostService
                 .ThenInclude(prt => prt.RawTag)
             .FirstOrDefaultAsync(p => p.Id == id);
 
-        return post is null ? null : MapToResponse(post);
+        if (post is null) return null;
+        var response = MapToResponse(post);
+        await AttachLikeCountsAsync([response]);
+        return response;
     }
 
-    public async Task<List<PostResponse>> GetAllAsync(int page, int pageSize)
+    public async Task<List<PostResponse>> GetAllAsync(int page, int pageSize, int? ownerId = null)
     {
-        var posts = await _db.Posts
+        var query = _db.Posts.AsQueryable();
+        if (ownerId is not null) query = query.Where(p => p.OwnerId == ownerId);
+
+        var posts = await query
             .Include(p => p.Owner)
             .Include(p => p.PostClusterTags)
                 .ThenInclude(pct => pct.ClusterTag)
@@ -99,12 +105,14 @@ public class PostService : IPostService
             .Take(pageSize)
             .ToListAsync();
 
-        return posts.Select(MapToResponse).ToList();
+        return await WithLikeCountsAsync(posts.Select(MapToResponse).ToList());
     }
 
     public async Task<List<PostResponse>> SearchAsync(string query, int page, int pageSize)
     {
-        var pattern = $"%{query}%";
+        // The query is searched literally: %, _ and \ typed by the user are not wildcards.
+        var escaped = query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+        var pattern = $"%{escaped}%";
         var posts = await _db.Posts
             .Include(p => p.Owner)
             .Include(p => p.PostClusterTags)
@@ -112,13 +120,13 @@ public class PostService : IPostService
                     .ThenInclude(ct => ct.KeyTag)
             .Include(p => p.PostRawTags)
                 .ThenInclude(prt => prt.RawTag)
-            .Where(p => EF.Functions.ILike(p.Body, pattern))
+            .Where(p => EF.Functions.ILike(p.Body, pattern, "\\"))
             .OrderByDescending(p => p.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync();
 
-        return posts.Select(MapToResponse).ToList();
+        return await WithLikeCountsAsync(posts.Select(MapToResponse).ToList());
     }
 
     public Task TrackSearchAsync(int userId, string query) =>
@@ -137,10 +145,32 @@ public class PostService : IPostService
             .ToListAsync();
 
         var postById = posts.ToDictionary(p => p.Id);
-        return ids
+        return await WithLikeCountsAsync(ids
             .Where(id => postById.ContainsKey(id))
             .Select(id => MapToResponse(postById[id]))
-            .ToList();
+            .ToList());
+    }
+
+    private async Task<List<PostResponse>> WithLikeCountsAsync(List<PostResponse> responses)
+    {
+        await AttachLikeCountsAsync(responses);
+        return responses;
+    }
+
+    /// <summary>Likes per post, counted once per user.</summary>
+    private async Task AttachLikeCountsAsync(List<PostResponse> responses)
+    {
+        if (responses.Count == 0) return;
+        var ids = responses.Select(r => r.Id).ToList();
+        var counts = await _db.Interactions
+            .Where(i => ids.Contains(i.PostId) && i.InteractionType == InteractionType.Like)
+            .Select(i => new { i.PostId, i.UserId })
+            .Distinct()
+            .GroupBy(x => x.PostId)
+            .Select(g => new { PostId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PostId, x => x.Count);
+        foreach (var r in responses)
+            r.LikeCount = counts.GetValueOrDefault(r.Id);
     }
 
     public async Task<DeleteResult> DeleteAsync(int id, int requestingUserId)

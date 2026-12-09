@@ -39,6 +39,8 @@ The backend stores raw facts — who did what with which post. The engine turns 
 
 A profile row per (user, topic) holds two moving averages of the embeddings of posts the user engaged with: a fast **short-term** one (α = 0.3) and a slow **long-term** one (α = 0.05), plus their weights and an **actuality** score. They point to *where inside a topic* the user's interest lies, not to the topic itself.
 
+Actuality and the short-term weight fade with time since the user's last action in the topic, `× e^(−days / 7)`. The fade is applied whenever a profile is read, so a user back after a month gets a feed led by long-term interests.
+
 **When the app asks for the feed** (`GET /api/recommendations/fyp`):
 
 1. For each of the user's topics: `search_vector = actuality × short_term + (1 − actuality) × long_term`.
@@ -52,16 +54,12 @@ A profile row per (user, topic) holds two moving averages of the embeddings of p
 
 ## Quick start
 
-You need Docker, the .NET 8 SDK with the `dotnet-ef` tool (`dotnet tool install -g dotnet-ef`) and an OpenAI API key.
+You need Docker and an OpenAI API key; Python 3.12 for the optional demo-data scripts.
 
 ```bash
-cp .env.example .env            # set OPENAI_API_KEY and JWT_KEY (32+ characters)
-docker compose up -d --build    # postgres :5432, recommendation-api :8000, backend-api :5241
-
-# create the tables (the API does not run migrations on start)
-cd backend-api
-dotnet ef database update --connection "Host=localhost;Port=5432;Database=news_recommender;Username=postgres;Password=postgres"
-cd ..
+cp .env.example .env            # set OPENAI_API_KEY, JWT_KEY (32+ characters) and ADMIN_EMAIL
+docker compose up -d --build    # backend-api :5241; postgres and the engine on this machine only
+                                # the backend applies EF Core migrations on start
 
 # optional: demo data — categories, topics, users (password: password123), posts, interactions
 docker compose exec -T postgres psql -U postgres -d news_recommender < database/seed.sql
@@ -87,6 +85,9 @@ Swagger UI is at `http://localhost:5241/swagger` when the backend runs in Develo
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | database |
 | `OPENAI_API_KEY` | embeddings for posts, topics and search queries |
 | `JWT_KEY` | signing key for access tokens, at least 32 characters |
+| `ADMIN_EMAIL` | the account that may add categories and topics; it gets the `admin` role at login |
+
+PostgreSQL and the engine are published on `127.0.0.1` only; the backend on `:5241` is open to the local network so a phone can reach it.
 
 ## API
 
@@ -96,7 +97,7 @@ Authenticated endpoints need `Authorization: Bearer <token>`.
 |---|---|---|---|
 | `POST` | `/api/auth/register` | — | `{ name, email, password, keyTagIds? }` → token |
 | `POST` | `/api/auth/login` | — | `{ email, password }` → token |
-| `GET` | `/api/posts?page=&pageSize=` | — | latest posts |
+| `GET` | `/api/posts?page=&pageSize=&ownerId=` | — | latest posts, optionally of one author |
 | `GET` | `/api/posts/{id}` | — | one post |
 | `GET` | `/api/posts/search?q=` | — | text search |
 | `POST` | `/api/posts` | ✓ | create a post |
@@ -109,8 +110,10 @@ Authenticated endpoints need `Authorization: Bearer <token>`.
 | `GET` | `/api/tags/keys` | — | broad categories |
 | `GET` | `/api/tags/clusters?keyTagId=` | — | topics |
 | `GET` | `/api/tags/raw/search?q=` | — | tag suggestions |
-| `POST` | `/api/tags/keys`, `/api/tags/clusters` | ✓ | add a category / topic |
+| `POST` | `/api/tags/keys`, `/api/tags/clusters` | admin | add a category / topic |
 | `GET` | `/health` | — | liveness |
+
+Every post comes with `likeCount` — the number of users who liked it.
 
 The engine (`:8000`) is internal: `/fyp/post/process`, `/fyp/user/init`, `/fyp/user/update`, `/fyp/search/update`, `GET /fyp`.
 
@@ -119,7 +122,7 @@ The engine (`:8000`) is internal: `/fyp/post/process`, `/fyp/user/init`, `/fyp/u
 ```
 backend-api/           ASP.NET Core 8 API
   Controllers/         REST endpoints
-  " Services/"         business logic (the folder name starts with a space)
+  Services/            business logic
   BackgroundJobs/      trending score job
   Migrations/          EF Core migrations
 recommendation-api/    FastAPI FYP engine
@@ -137,4 +140,4 @@ C# / .NET 8, ASP.NET Core, Entity Framework Core + Npgsql + pgvector, BCrypt, JW
 
 ## Status
 
-A working prototype for local use: there are no automated tests, the engine on port 8000 has no authentication and should not be exposed, and any signed-in user can add categories and topics.
+A working prototype for local use, without automated tests. The engine has no authentication of its own: keep it off the network, as `docker-compose.yml` does.
