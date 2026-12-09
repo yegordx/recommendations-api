@@ -8,7 +8,7 @@ Three services share one PostgreSQL database:
 - **recommendation-api** — Python FastAPI "FYP engine": embeds posts with OpenAI, keeps a per-user interest profile and assembles the feed with pgvector.
 - **database** — PostgreSQL 16 with the `pgvector` extension.
 
-The mobile client lives in a separate repository: [RecommendationsMobileApp](https://github.com/yegordx/RecommendationsMobileApp).
+The mobile client lives in a separate repository: [recommendations-app](https://github.com/yegordx/recommendations-app).
 
 ## Architecture
 
